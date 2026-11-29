@@ -1,0 +1,22 @@
+# owner: @vitalii-liashenko · why: an applied migration must never change; this job is the enforcement the agent cannot bypass · review-by: 2027-02-23
+# Runs on every PR (no paths filter) so it can be a required check. Make it required in branch protection.
+name: migrations-guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Applied migrations are unchanged
+        run: node scripts/check-migrations.mjs "${{ github.event.pull_request.base.sha }}"

@@ -15,7 +15,7 @@ Levels: **L0** no agent · **L1** agent suggests, human writes · **L2** agent w
 | Business rules (`lib/tasks.ts`) | L2 | Every rule change has a test in the same PR; `npm test` and `npm run typecheck` green; human reads every line | Tech lead |
 | Route handlers (`app/api/**`) | L3 | `npm run typecheck` and `npm test` green; handler only parses input and calls `lib/`, no business rules | PR reviewer |
 | New migration (new numbered file in `db/migrations/`) | L2 | `npm run db:reset` then `npm run dev` applies it on a fresh DB; rollback note in the PR | Tech lead |
-| Editing an applied migration | L0 | Blocked by the `PreToolUse` hook for Edit/Write/MultiEdit (`.claude/hooks/block-applied-migration.mjs`); a Bash `sed -i` on a migration is blocked by a `deny` rule in `.claude/settings.json`. Other Bash writes (`>`, `tee`, scripts) are not covered: the reviewer checks the PR diff for `db/migrations/` | — |
+| Editing an applied migration | L0 | Blocked by the `PreToolUse` hook for Edit/Write/MultiEdit (`.claude/hooks/block-applied-migration.mjs`); a Bash `sed -i` is blocked by a `deny` rule; any other Bash write is reported by the `PostToolUse` hook (`.claude/hooks/check-migrations-after-bash.mjs`) and blocked in CI by `migrations-guard` (`.github/workflows/migrations-guard.yml`, must be a required check) | CODEOWNERS (`db/migrations/`) |
 | Harness files (`AGENTS.md`, `.claude/**`, `docs/ai/**`) | L1 | Agent drafts, a human writes the final text; behaviour changes need an A/B note | CODEOWNERS |
 
 Rule of thumb: a change type goes one level up only when its check is cheap, independent of the agent, and runs every time.
@@ -53,3 +53,4 @@ Personal preferences: `~/.claude/CLAUDE.md`, `.claude/settings.local.json` (git-
 | `Bash(git push:*)`, `Bash(git commit:*)` | ask | publishes or records work; a human confirms |
 | `Bash(npm test)`, `Bash(npm run typecheck)`, `Bash(git status)`, `Bash(git diff:*)` | allow | read-only or verification commands |
 | `PreToolUse` hook `block-applied-migration.mjs` | hook, exit 2 | editing an applied migration makes databases that already ran it diverge |
+| `PostToolUse` hook `check-migrations-after-bash.mjs` (matcher `Bash`) | hook, exit 2 | a Bash write to an applied migration is reported to the agent right after the command; it cannot undo the change, CI is the enforcement |

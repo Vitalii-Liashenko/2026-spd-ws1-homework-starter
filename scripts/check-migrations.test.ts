@@ -1,0 +1,76 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeRepo, type Repo } from "./git-fixture";
+
+const checker = join(__dirname, "check-migrations.mjs");
+
+let repo: Repo;
+
+afterEach(() => repo?.cleanup());
+
+function run(args: string[] = []) {
+  const result = spawnSync(process.execPath, [checker, ...args], { cwd: repo.dir, encoding: "utf8" });
+  return { code: result.status, stderr: result.stderr };
+}
+
+describe("check-migrations", () => {
+  beforeEach(() => {
+    repo = makeRepo();
+  });
+
+  it("passes when nothing changed", () => {
+    expect(run().code).toBe(0);
+  });
+
+  it("allows adding a new, next-numbered migration", () => {
+    repo.write("db/migrations/002_add_thing.sql", "-- new\n");
+    repo.commit("add 002");
+    expect(run().code).toBe(0);
+  });
+
+  it("blocks an edit to an applied migration in a commit", () => {
+    repo.write("db/migrations/001_create_tasks.sql", "-- changed\n");
+    repo.commit("edit 001");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("001_create_tasks.sql");
+  });
+
+  it("blocks an uncommitted edit to an applied migration", () => {
+    repo.write("db/migrations/001_create_tasks.sql", "-- changed\n");
+    expect(run().code).toBe(1);
+  });
+
+  it("blocks deleting an applied migration", () => {
+    repo.git("rm", "-q", "db/migrations/001_create_tasks.sql");
+    repo.commit("delete 001");
+    expect(run().code).toBe(1);
+  });
+
+  it("blocks renaming an applied migration", () => {
+    repo.git("mv", "db/migrations/001_create_tasks.sql", "db/migrations/001_renamed.sql");
+    repo.commit("rename 001");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("001_create_tasks.sql");
+  });
+
+  it("ignores changes outside db/migrations", () => {
+    repo.write("lib/tasks.ts", "export const x = 1;\n");
+    repo.commit("change lib");
+    expect(run().code).toBe(0);
+  });
+
+  it("accepts an explicit base-ref argument", () => {
+    repo.write("db/migrations/001_create_tasks.sql", "-- changed\n");
+    repo.commit("edit 001");
+    expect(run(["HEAD~1"]).code).toBe(1);
+  });
+
+  it("exits 3 when the base cannot be found", () => {
+    repo.cleanup();
+    repo = makeRepo({ withOriginMain: false });
+    expect(run().code).toBe(3);
+  });
+});

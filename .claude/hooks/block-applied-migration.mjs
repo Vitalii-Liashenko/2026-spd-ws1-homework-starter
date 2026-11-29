@@ -35,7 +35,9 @@ if (!rawPath) process.exit(0);
 
 const abs = isAbsolute(rawPath) ? rawPath : resolve(root, rawPath);
 const rel = relative(root, abs).split(/[\\/]/).join("/");
-if (!/^db\/migrations\/[^/]+\.sql$/.test(rel)) process.exit(0);
+// Windows (NTFS) is case-insensitive: 001_create_tasks.SQL is the same file as .sql.
+// Compare in lower case so the match cannot be bypassed by changing the case.
+if (!/^db\/migrations\/[^/]+\.sql$/.test(rel.toLowerCase())) process.exit(0);
 
 if (!existsSync(abs)) {
   log(`ALLOW ${tool} new migration ${rel}`);
