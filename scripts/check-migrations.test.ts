@@ -65,6 +65,79 @@ describe("check-migrations", () => {
     expect(r.stderr).toContain("002_b.sql");
   });
 
+  describe("Git-quoted migration names", () => {
+    beforeEach(() => {
+      // Reproduce Git's default quoting regardless of the developer's global config.
+      repo.git("config", "core.quotePath", "true");
+    });
+
+    it("allows a next-numbered Unicode migration with spaces", () => {
+      repo.write("db/migrations/002_нові дані.sql", "-- new\n");
+      repo.commit("add next Unicode migration");
+      expect(run().code).toBe(0);
+    });
+
+    it("blocks a Unicode migration before the last applied migration", () => {
+      repo.write("db/migrations/002_add_thing.sql", "-- applied\n");
+      repo.commit("apply 002");
+      repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+      repo.write("db/migrations/001_раніше.sql", "-- out of order\n");
+      repo.commit("add earlier Unicode migration");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("001_раніше.sql: sorts before");
+    });
+
+    it("blocks a Unicode migration reusing an applied number", () => {
+      repo.write("db/migrations/001_інша.sql", "-- duplicate number\n");
+      repo.commit("reuse applied number with Unicode name");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("001_інша.sql: number 001 is already used");
+    });
+
+    it("blocks two new Unicode migrations with the same number", () => {
+      repo.write("db/migrations/002_нова.sql", "-- new\n");
+      repo.write("db/migrations/002_інша.sql", "-- new\n");
+      repo.commit("add duplicate Unicode migrations");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("number 002 is already used");
+    });
+
+    it("includes Unicode applied migrations when checking order", () => {
+      repo.write("db/migrations/002_остання.sql", "-- applied\n");
+      repo.commit("apply Unicode migration");
+      repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+      repo.write("db/migrations/001a_before.sql", "-- out of order\n");
+      repo.commit("add earlier ASCII migration");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("sorts before or at the last applied migration 002_остання.sql");
+    });
+
+    it("includes Unicode applied migrations when checking used numbers", () => {
+      repo.write("db/migrations/002_остання.sql", "-- applied\n");
+      repo.commit("apply Unicode migration");
+      repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+      repo.write("db/migrations/002_я.sql", "-- duplicate number\n");
+      repo.commit("reuse Unicode applied migration number");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("number 002 is already used by 002_остання.sql");
+    });
+
+    it("reports the original Unicode name when an applied migration changes", () => {
+      repo.write("db/migrations/002_остання.sql", "-- applied\n");
+      repo.commit("apply Unicode migration");
+      repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+      repo.write("db/migrations/002_остання.sql", "-- changed\n");
+      const r = run();
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain("M  db/migrations/002_остання.sql");
+    });
+  });
+
   it("blocks an edit to an applied migration in a commit", () => {
     repo.write("db/migrations/001_create_tasks.sql", "-- changed\n");
     repo.commit("edit 001");
