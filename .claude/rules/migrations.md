@@ -11,5 +11,5 @@ paths:
 - Migrations run in file-name order. Keep the three-digit prefix.
 - Keep each file to one logical change. Describe it in a comment at the top.
 - Check constraints must match the domain rules in `lib/tasks.ts`. Read the current limits there; do not copy numbers from docs or memory.
-- Before declaring done: run `npm run db:reset`, then `npm run dev` once (or `npm test`), and confirm the new migration applies on a fresh DB.
+- Before declaring done: run `npm test` (it opens `:memory:` and applies every migration to a fresh DB). Do not use `npm run db:reset` or `npm run dev` for this check: `db:reset` deletes the local DB and is `ask`; `dev` does not apply migrations until a page or route opens the DB.
 - Rollback: SQLite has no down-migrations here. Write a rollback note in the PR body, not a `down` file.

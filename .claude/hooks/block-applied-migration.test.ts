@@ -1,37 +1,38 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeRepo, type Repo } from "../../scripts/git-fixture";
 
 // Runs the PreToolUse hook as the harness does: JSON payload on stdin, exit code decides.
 const hook = join(__dirname, "block-applied-migration.mjs");
 
-let projectDir: string;
+// "Applied" means tracked in git, so every test runs in a temporary git repo.
+// The fixture commits 001_create_tasks.sql as the applied migration.
+let repo: Repo;
 
 beforeEach(() => {
-  projectDir = mkdtempSync(join(tmpdir(), "migration-hook-"));
-  mkdirSync(join(projectDir, "db", "migrations"), { recursive: true });
+  repo = makeRepo({ withOriginMain: false });
 });
 
 afterEach(() => {
-  rmSync(projectDir, { recursive: true, force: true });
+  repo.cleanup();
 });
 
 function run(tool: string, filePath: string) {
   const payload = JSON.stringify({ tool_name: tool, tool_input: { file_path: filePath } });
   const result = spawnSync(process.execPath, [hook], {
     input: payload,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: repo.dir },
     encoding: "utf8",
   });
   return { code: result.status, stderr: result.stderr };
 }
 
 function applied(name: string) {
-  // Create the file under the exact name given, so the test is the same on case-sensitive
-  // file systems (Linux) and case-insensitive ones (NTFS): the file exists in both.
-  writeFileSync(join(projectDir, "db", "migrations", name), "-- applied\n");
+  // Write under the exact name given and commit it, so git tracks it. The name is kept as given so
+  // the test is the same on case-sensitive (Linux) and case-insensitive (NTFS) file systems.
+  repo.write(`db/migrations/${name}`, `-- applied ${name}\n`);
+  repo.commit(`add ${name}`);
 }
 
 describe("block-applied-migration hook", () => {
@@ -57,6 +58,12 @@ describe("block-applied-migration hook", () => {
   it("allows creating a new, next-numbered migration", () => {
     applied("001_create_tasks.sql");
     const r = run("Write", "db/migrations/003_new_thing.sql");
+    expect(r.code).toBe(0);
+  });
+
+  it("allows editing a migration the agent created and has not committed", () => {
+    repo.write("db/migrations/003_new_thing.sql", "-- draft\n");
+    const r = run("Edit", "db/migrations/003_new_thing.sql");
     expect(r.code).toBe(0);
   });
 

@@ -16,6 +16,6 @@
 
 **Open questions / blockers:** <question — who can answer>
 
-**How to verify:** `npm test`, `npm run typecheck`. Green means both exit 0 with no failing tests. For migrations also `npm run db:reset` and `npm run dev` once.
+**How to verify:** `npm test`, `npm run typecheck`. Green means both exit 0 with no failing tests. For migrations also `git status --porcelain db/migrations` (only the new file appears). Do not run `npm run db:reset` or `npm run dev` for this check.
 
 **Links:** <ticket, PRs, branch, related docs such as AGENTS.md, docs/ai/team-agreement.md>

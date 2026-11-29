@@ -13,10 +13,7 @@ Follow the steps in order. Stop and report if a check fails; do not work around 
 3. **Name the file** `db/migrations/NNN_short_snake_case_name.sql`. Start it with a comment that says what changes and why.
 4. **Write one logical change.** For a column, use `alter table tasks add column ...`. Constraints must match the domain rules in `lib/tasks.ts`: read the current limits there, do not use numbers from memory or docs.
 5. **Do not touch existing migrations.** If the change looks like it needs an edit to an old file, stop and report it instead.
-6. **Check.** Run:
-   - `npm test`. Every test opens `openDb(":memory:")`, so this applies all migrations to a fresh DB. It must be green.
-   - `npm run typecheck`. Must be green.
-   - `npm run db:reset`, then `npm run dev` once, then stop it. The app must start without a migration error.
+6. **Check.** Run `npm test`. Every test opens `openDb(":memory:")`, so this applies all migrations to a fresh DB. It must be green. Do not run `npm run db:reset` or `npm run dev` here. `db:reset` deletes the local DB and is `ask` in the permission settings; `dev` does not exit and does not apply migrations until a page or route opens the DB.
 7. **Write the PR note.** Include the rollback: SQLite has no down-migration here, so say how to undo the change by hand or that it is additive and safe to leave in place.
 
-**Done when:** the new file is the only change under `db/migrations/`, all three checks in step 6 passed, and the PR body has the rollback note.
+**Done when:** the new file is the only change under `db/migrations/`, `npm test` passed in step 6, and the PR body has the rollback note.

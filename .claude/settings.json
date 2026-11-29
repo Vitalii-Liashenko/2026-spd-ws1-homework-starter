@@ -3,11 +3,11 @@
     "allow": [
       "Bash(npm test)",
       "Bash(npm run typecheck)",
-      "Bash(git status)",
+      "Bash(git status:*)",
       "Bash(git diff:*)"
     ],
     "ask": [
-      "Bash(npm run db:reset)",
+      "Bash(npm run db:reset:*)",
       "Bash(git push:*)",
       "Bash(git commit:*)"
     ],
@@ -15,8 +15,15 @@
       "Read(./.env)",
       "Read(./.env.local)",
       "Bash(rm -rf:*)",
+      "Bash(rm -fr:*)",
       "Bash(git push --force:*)",
-      "Bash(sed -i:*)"
+      "Bash(sed -i:*)",
+      "Bash(sed -Ei:*)",
+      "Bash(sed --in-place:*)",
+      "Bash(perl -pi:*)",
+      "Bash(perl -i:*)",
+      "Bash(node -e:*)",
+      "Bash(node --eval:*)"
     ]
   },
   "hooks": {
