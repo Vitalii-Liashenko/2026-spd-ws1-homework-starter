@@ -28,7 +28,7 @@ The app is at http://localhost:3000, the API at `/api/tasks` (`GET`, `POST`) and
 |---|---|
 | `lib/tasks.ts` | business rules: title and estimate limits, `todo → doing → done`, done is final (the code is the source of the numbers) |
 | `lib/db.ts` | SQLite via `node:sqlite`, applies `db/migrations/*.sql` in order |
-| `db/migrations/` | applied migrations, protected by a `PreToolUse` hook (`.claude/hooks/`) and a `deny` rule for `sed -i` |
+| `db/migrations/` | applied migrations, protected in three layers: a `PreToolUse` hook for Edit/Write, a `PostToolUse` hook for Bash (both in `.claude/hooks/`), and the CI check `migrations-guard`; plus `deny` rules for `sed -i` and similar in-place edits |
 | `app/api/` | route handlers |
 | `docs/ai/templates/` | templates for the homework |
 

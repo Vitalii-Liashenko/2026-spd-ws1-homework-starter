@@ -29,6 +29,42 @@ describe("check-migrations", () => {
     expect(run().code).toBe(0);
   });
 
+  it("blocks a migration inserted between applied ones (001a after 001)", () => {
+    repo.write("db/migrations/001a_x.sql", "-- squeezed in\n");
+    repo.commit("add 001a");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("001a_x.sql");
+  });
+
+  it("blocks a migration that sorts before the last applied one", () => {
+    repo.write("db/migrations/002_add_thing.sql", "-- applied\n");
+    repo.commit("add 002");
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+    repo.write("db/migrations/001a_x.sql", "-- squeezed in\n");
+    repo.commit("add 001a");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("001a_x.sql");
+  });
+
+  it("blocks a second migration with an applied number", () => {
+    repo.write("db/migrations/001_other.sql", "-- duplicate number\n");
+    repo.commit("add second 001");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("001_other.sql");
+  });
+
+  it("blocks two new migrations with the same number", () => {
+    repo.write("db/migrations/002_a.sql", "-- new\n");
+    repo.write("db/migrations/002_b.sql", "-- new\n");
+    repo.commit("add two 002");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("002_b.sql");
+  });
+
   it("blocks an edit to an applied migration in a commit", () => {
     repo.write("db/migrations/001_create_tasks.sql", "-- changed\n");
     repo.commit("edit 001");

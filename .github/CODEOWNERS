@@ -6,8 +6,9 @@ AGENTS.md        @vitalii-liashenko
 /docs/ai/        @vitalii-liashenko
 /.github/CODEOWNERS @vitalii-liashenko
 /.github/workflows/ @vitalii-liashenko
-/scripts/check-migrations.mjs @vitalii-liashenko
-/scripts/git-fixture.ts @vitalii-liashenko
-/scripts/check-migrations.test.ts @vitalii-liashenko
+/.github/pull_request_template.md @vitalii-liashenko
+/scripts/ @vitalii-liashenko
+/next.config.ts @vitalii-liashenko
+/vitest.config.ts @vitalii-liashenko
 /lib/tasks.ts @vitalii-liashenko
 /db/migrations/ @vitalii-liashenko

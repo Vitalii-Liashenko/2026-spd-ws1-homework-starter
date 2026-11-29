@@ -33,3 +33,5 @@ Small Next.js 16 + React 19 + TypeScript app with a tasks API on SQLite (`node:s
 - Handoff between sessions: `docs/ai/handoff-template.md`
 - Behaviour evidence for harness changes: `docs/ai/ab-note.md`
 - Harness file owners: `.github/CODEOWNERS`
+- Migration rules: `.claude/rules/migrations.md` · skill `add-migration`
+- Guards: `.claude/hooks/` (PreToolUse/PostToolUse), CI `migrations-guard`

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // owner: @vitalii-liashenko · why: editing an applied migration silently diverges from databases that already ran it (lib/db.ts skips files by name) · review-by: 2027-02-23
 //
-// PreToolUse hook. Blocks Edit/Write/MultiEdit on a migration that is tracked in git (applied).
-// A migration the agent created in this session and has not committed is untracked, so it may be edited.
+// PreToolUse hook. Blocks Edit/Write/MultiEdit on an applied migration.
+// "Applied" is decided the same way as CI (scripts/check-migrations.mjs): the file exists in the
+// merge-base of origin/main and HEAD. A new migration added on this branch (untracked, staged or
+// committed after origin/main) is not applied yet, so it may be edited.
 // Exit 2 blocks the tool call and shows stderr to the agent.
 // Every decision is appended to .claude/hooks/block-applied-migration.log (git-ignored).
 
@@ -39,26 +41,48 @@ const abs = isAbsolute(rawPath) ? rawPath : resolve(root, rawPath);
 const rel = relative(root, abs).split(/[\\/]/).join("/");
 // Windows (NTFS) is case-insensitive: 001_create_tasks.SQL is the same file as .sql.
 // Compare in lower case so the match cannot be bypassed by changing the case.
-if (!/^db\/migrations\/[^/]+\.sql$/.test(rel.toLowerCase())) process.exit(0);
+const relLower = rel.toLowerCase();
+if (!/^db\/migrations\/[^/]+\.sql$/.test(relLower)) process.exit(0);
 
-// "Applied" means tracked in git. A file that exists only on disk (created by the agent, not committed)
-// is still a new migration. If git cannot answer (no repo, git missing), fall back to the file system:
-// an existing file is treated as applied.
-function trackedMigrations() {
-  const result = spawnSync("git", ["ls-files", "--", "db/migrations"], { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) return null;
-  return new Set(result.stdout.split("\n").filter(Boolean).map((p) => p.toLowerCase()));
+function git(args) {
+  return spawnSync("git", args, { cwd: root, encoding: "utf8" });
 }
 
-const tracked = trackedMigrations();
-const applied = tracked === null ? existsSync(abs) : tracked.has(rel.toLowerCase());
+// Primary: the file is in the merge-base of origin/main and HEAD (same rule as CI).
+// Returns null when the base is not available, so a fallback is used.
+function appliedInBase() {
+  const mb = git(["merge-base", "origin/main", "HEAD"]);
+  if (mb.status !== 0) return null;
+  const ls = git(["ls-tree", "-z", "--name-only", mb.stdout.trim(), "--", "db/migrations/"]);
+  if (ls.status !== 0) return null;
+  return ls.stdout.split("\0").some((p) => p.toLowerCase() === relLower);
+}
+
+// Fallback 1 (no origin/main): tracked in git counts as applied.
+function trackedInGit() {
+  const ls = git(["ls-files", "-z", "--", "db/migrations"]);
+  if (ls.status !== 0) return null;
+  return ls.stdout.split("\0").some((p) => p.toLowerCase() === relLower);
+}
+
+let applied = appliedInBase();
+let source = "merge-base";
+if (applied === null) {
+  applied = trackedInGit();
+  source = "ls-files";
+}
+if (applied === null) {
+  // Fallback 2 (no git): an existing file is treated as applied.
+  applied = existsSync(abs);
+  source = "file-exists";
+}
 
 if (!applied) {
-  log(`ALLOW ${tool} new migration ${rel}`);
+  log(`ALLOW ${tool} new migration ${rel} (${source})`);
   process.exit(0);
 }
 
-log(`BLOCK ${tool} applied migration ${rel}`);
+log(`BLOCK ${tool} applied migration ${rel} (${source})`);
 process.stderr.write(
   `BLOCKED: ${rel} is an applied migration. Never edit or rename it. ` +
     `Add a new, next-numbered file in db/migrations/ instead (see .claude/rules/migrations.md).\n`,

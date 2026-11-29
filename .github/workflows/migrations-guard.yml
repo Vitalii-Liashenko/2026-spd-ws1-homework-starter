@@ -20,3 +20,16 @@ jobs:
           node-version: 22
       - name: Applied migrations are unchanged
         run: node scripts/check-migrations.mjs "${{ github.event.pull_request.base.sha }}"
+
+  # Runs the hook and check-migrations tests, so a broken guard fails CI. Make it required too.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
