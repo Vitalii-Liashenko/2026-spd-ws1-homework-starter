@@ -6,6 +6,9 @@ is the agent harness around it.
 
 **Start here: [HOMEWORK.md](HOMEWORK.md)** — task, deliverables, how to submit, rubric.
 
+**Homework 1.2 (traceability): [HOMEWORK-1.2.md](HOMEWORK-1.2.md)** — ticket [TASK-7](docs/tickets/TASK-7.md),
+CI files in [docs/ai/ci/](docs/ai/ci/README.md), deadline Wed 02.12.2026 23:59 (Kyiv).
+
 ## Run it
 
 Needs Node.js 22.13 or newer (Node 24 LTS recommended) and Claude Code 2.1.281 or newer.
@@ -31,6 +34,8 @@ The app is at http://localhost:3000, the API at `/api/tasks` (`GET`, `POST`) and
 | `db/migrations/` | applied migrations, protected in three layers: a `PreToolUse` hook for Edit/Write, a `PostToolUse` hook for Bash (both in `.claude/hooks/`), and the CI check `migrations-guard`; plus `deny` rules for `sed -i` and similar in-place edits |
 | `app/api/` | route handlers |
 | `docs/ai/templates/` | templates for the homework |
+| `docs/tickets/` | tickets to deliver (HW 1.2) |
+| `docs/ai/ci/` | copy-paste CI gates (HW 1.2), not active here |
 
 Agent harness: `AGENTS.md` (agent instructions), `.claude/` (rules, skill, hook, permissions), `docs/ai/` (team agreement,
 handoff template, A/B note) and `.github/CODEOWNERS`. Rules, autonomy levels and owners: `docs/ai/team-agreement.md`.
