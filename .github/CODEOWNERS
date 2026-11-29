@@ -9,4 +9,5 @@ AGENTS.md        @vitalii-liashenko
 /scripts/check-migrations.mjs @vitalii-liashenko
 /scripts/git-fixture.ts @vitalii-liashenko
 /scripts/check-migrations.test.ts @vitalii-liashenko
+/lib/tasks.ts @vitalii-liashenko
 /db/migrations/ @vitalii-liashenko

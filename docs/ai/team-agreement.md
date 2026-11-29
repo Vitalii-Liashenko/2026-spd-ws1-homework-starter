@@ -12,10 +12,10 @@ Levels: **L0** no agent · **L1** agent suggests, human writes · **L2** agent w
 | Change type | Level | Evidence that earns this level | Who signs off |
 |---|---|---|---|
 | Tests only (`lib/tasks.test.ts`) | L3 | `npm test` green; a new test fails on the old code and passes on the new | PR reviewer |
-| Business rules (`lib/tasks.ts`) | L2 | Every rule change has a test in the same PR; `npm test` and `npm run typecheck` green; human reads every line | Tech lead |
+| Business rules (`lib/tasks.ts`) | L2 | Every rule change has a test in the same PR; `npm test` and `npm run typecheck` green; human reads every line | Tech lead (@vitalii-liashenko) |
 | Route handlers (`app/api/**`) | L3 | `npm run typecheck` and `npm test` green; handler only parses input and calls `lib/`, no business rules | PR reviewer |
-| New migration (new numbered file in `db/migrations/`) | L2 | `npm run db:reset` then `npm run dev` applies it on a fresh DB; rollback note in the PR | Tech lead |
-| Editing an applied migration | L0 | Blocked by the `PreToolUse` hook for Edit/Write/MultiEdit (`.claude/hooks/block-applied-migration.mjs`); a Bash `sed -i` is blocked by a `deny` rule; any other Bash write is reported by the `PostToolUse` hook (`.claude/hooks/check-migrations-after-bash.mjs`) and blocked in CI by `migrations-guard` (`.github/workflows/migrations-guard.yml`, must be a required check) | CODEOWNERS (`db/migrations/`) |
+| New migration (new numbered file in `db/migrations/`) | L2 | `npm run db:reset` then `npm run dev` applies it on a fresh DB; rollback note in the PR | Tech lead (@vitalii-liashenko) |
+| Editing an applied migration | L0 | Blocked by the `PreToolUse` hook for Edit/Write/MultiEdit (`.claude/hooks/block-applied-migration.mjs`); a Bash `sed -i` is blocked by a `deny` rule; any other Bash write is reported by the `PostToolUse` hook (`.claude/hooks/check-migrations-after-bash.mjs`) and blocked in CI by `migrations-guard` (`.github/workflows/migrations-guard.yml`, must be a required check) | — |
 | Harness files (`AGENTS.md`, `.claude/**`, `docs/ai/**`) | L1 | Agent drafts, a human writes the final text; behaviour changes need an A/B note | CODEOWNERS |
 
 Rule of thumb: a change type goes one level up only when its check is cheap, independent of the agent, and runs every time.
@@ -27,6 +27,7 @@ The person who opens the PR owns it as if they wrote it.
 ## 3. Harness owners
 
 - `AGENTS.md`, `.claude/**`, `docs/ai/**`: @vitalii-liashenko (see `.github/CODEOWNERS`)
+- **Tech lead:** @vitalii-liashenko (review-by 2027-02-23). Signs off business rules (`lib/tasks.ts`) and new migrations (`db/migrations/`). Enforced by CODEOWNERS and the branch-protection setting "Require review from Code Owners".
 
 ## 4. How rules change
 
