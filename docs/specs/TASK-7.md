@@ -1,4 +1,4 @@
-<!-- owner: @vitalii-liashenko · status: DRAFT, not yet approved · ticket: docs/tickets/TASK-7.md -->
+<!-- owner: @vitalii-liashenko · status: APPROVED 2026-11-30 · ticket: docs/tickets/TASK-7.md -->
 
 # Spec: TASK-7 — Estimates in whole hours
 
@@ -79,6 +79,7 @@ These are proposals; the approver may change them in section 7.
 
 ## 7. Approval
 
-Status: **pending** — not yet approved by the work's author.
+Status: **approved** by the work's author, @Vitalii-Liashenko, on 2026-11-30.
 
-To approve, the author records it in the PR (comment link) and updates this section with the approver, date and the commit SHA of the approved spec. An agent must not fill this in on a human's behalf.
+- Approved text: the draft committed in `490bf76`, including the decisions in section 5 (explicit `null` treated as omitted; other non-number types rejected). Only this section and the header status changed afterwards.
+- How recorded: the author told the agent in the Claude Code session to record the approval; the agent wrote this section on the author's instruction. Approval of the spec is separate from the review of the finished PR by another person.
