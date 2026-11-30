@@ -14,11 +14,12 @@ export class RuleViolation extends Error {}
 
 const NEXT: Record<Status, Status[]> = { todo: ["doing"], doing: ["todo", "done"], done: [] };
 
-export function createTask(db: DatabaseSync, input: { title: string; assignee?: string; estimateHours?: number }): Task {
+export function createTask(db: DatabaseSync, input: { title: string; assignee?: string; estimateHours?: number | null }): Task {
   const title = input.title?.trim() ?? "";
   if (title.length < 1 || title.length > 120) throw new RuleViolation("title must be 1..120 characters");
-  if (input.estimateHours !== undefined && (input.estimateHours < 1 || input.estimateHours > 40)) {
-    throw new RuleViolation("estimateHours must be 1..40");
+  const hours: unknown = input.estimateHours;
+  if (hours !== undefined && hours !== null && !(typeof hours === "number" && Number.isInteger(hours) && hours >= 1 && hours <= 40)) {
+    throw new RuleViolation("estimateHours must be a whole number 1..40");
   }
   const result = db
     .prepare("insert into tasks (title, assignee, estimate_hours) values (?, ?, ?)")
